@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import informesRoutes from './routes/informesRoutes.js'; // Ruta para los informes del Sprint 6
+import articuloRoutes from './routes/articuloRoutes.js';
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin', dashboardRoutes);
 app.use('/api/admin', informesRoutes);
+app.use('/api', articuloRoutes);
 
 // Endpoint de salud del servidor (Health Check) para pruebas de integración (Sprint 7)
 app.get('/api/health', (req, res) => {

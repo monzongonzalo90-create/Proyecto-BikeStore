@@ -1,3 +1,5 @@
+import React from "react";
+
 export default function BadgeDisponibilidad({ disponible, stock }) {
   const estaDisponible = Boolean(disponible) && Number(stock) > 0;
 

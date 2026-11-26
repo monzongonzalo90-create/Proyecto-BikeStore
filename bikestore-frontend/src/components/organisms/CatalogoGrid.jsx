@@ -1,5 +1,6 @@
-import TarjetaProducto from "../molecules/TarjetaProducto";
+import React from "react";
 import EstadoCatalogo from "../atoms/EstadoCatalogo";
+import TarjetaProducto from "../molecules/TarjetaProducto";
 
 export default function CatalogoGrid({
   productos = [],

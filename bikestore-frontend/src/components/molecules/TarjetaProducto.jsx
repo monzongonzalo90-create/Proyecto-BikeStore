@@ -1,4 +1,5 @@
 import BadgeDisponibilidad from "../atoms/BadgeDisponibilidad";
+import React from "react";
 
 export default function TarjetaProducto({ producto }) {
   const {

@@ -4,42 +4,44 @@ import clienteAxios from '../api/axios';
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    const savedUser = localStorage.getItem('usuario');
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
   const [token, setToken] = useState(localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Verificar si hay token almacenado al recargar la página
-    if (token) {
-      // Opcional: Validar token con el backend si dispones de un endpoint /perfil o /verify
-      setLoading(false);
-    } else {
-      setLoading(false);
-    }
+    setLoading(false);
   }, [token]);
 
-  // Función de inicio de sesión
   const login = async (email, password) => {
     try {
       const response = await clienteAxios.post('/auth/login', { email, password });
-      const { token, usuario } = response.data;
-      
-      localStorage.setItem('token', token);
-      setToken(token);
+      const { token: nuevoToken, usuario } = response.data;
+
+      localStorage.setItem('token', nuevoToken);
+      localStorage.setItem('usuario', JSON.stringify(usuario));
+      setToken(nuevoToken);
       setUser(usuario);
-      return { success: true };
+
+      return { success: true, usuario };
     } catch (error) {
-      console.error("Error en el login:", error.response?.data?.message || error.message);
-      return { 
-        success: false, 
-        message: error.response?.data?.message || "Error al conectar con el servidor" 
+      const mensajeError =
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        'Error al conectar con el servidor';
+      console.error('Error en el login:', mensajeError);
+      return {
+        success: false,
+        message: mensajeError,
       };
     }
   };
 
-  // Función de cierre de sesión
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('usuario');
     setToken(null);
     setUser(null);
   };

@@ -1,24 +1,22 @@
-import { pool } from '../config/db.js';
+﻿import { pool } from '../config/db.js';
 
 // Obtener métricas generales para el Dashboard del Administrador
-export const obtenerMetricasDashboard = async (req, res) => {
+export const obtenerMetricasDashboard = async (req, res, next) => {
     try {
-        // 1. Total de productos activos en el catálogo
         const [totalProductos] = await pool.query(
             'SELECT COUNT(*) as count FROM productos WHERE activo = 1'
         );
 
-        // 2. Total de usuarios registrados en el sistema
         const [totalUsuarios] = await pool.query(
             'SELECT COUNT(*) as count FROM usuarios'
         );
 
-        // 3. Total de ventas generales y recaudo acumulado (asumiendo una tabla de pedidos/ventas)
         const [totalVentas] = await pool.query(
             'SELECT COUNT(*) as total_pedidos, COALESCE(SUM(total), 0) as ingresos_totales FROM pedidos'
         );
 
-        res.json({
+        return res.status(200).json({
+            ok: true,
             mensaje: 'Métricas del dashboard obtenidas con éxito',
             estadisticas: {
                 productosActivos: totalProductos[0].count,
@@ -28,7 +26,6 @@ export const obtenerMetricasDashboard = async (req, res) => {
             }
         });
     } catch (error) {
-        console.error('Error al obtener métricas del dashboard:', error);
-        res.status(500).json({ error: 'Error interno al consultar las métricas del dashboard.', detalle: error.message });
+        next(error);
     }
 };

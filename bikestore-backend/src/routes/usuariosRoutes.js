@@ -1,11 +1,18 @@
-import usuarioRoutes from './routes/usuarioRoutes.js';
-const { Router } = require('express');
+﻿import { Router } from "express";
+import {
+  getUsuarios,
+  getUsuarioById,
+  createUsuario,
+  loginUsuario,
+} from "../controllers/usuarioController.js";
+import { verificarToken } from "../middlewares/authMiddleware.js";
+import { verificarAdmin } from "../middlewares/adminMiddleware.js";
+
 const router = Router();
-const { getUsuarios, getUsuarioById, createUsuario } = require('../controllers/usuariosController');
 
-router.get('/', getUsuarios);
-router.get('/:id', getUsuarioById);
-router.post('/', createUsuario);
+router.post("/login", loginUsuario);
+router.post("/", createUsuario);
+router.get("/", verificarToken, verificarAdmin, getUsuarios);
+router.get("/:id", verificarToken, getUsuarioById);
 
-// Exportación del router para el index
-module.exports = router;
+export default router;

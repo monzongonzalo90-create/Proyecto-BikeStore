@@ -1,6 +1,6 @@
-import React, { useState, useContext } from 'react';
+﻿import React, { useState, useContext } from 'react';
 import { AuthProvider, AuthContext } from './context/AuthContext';
-import { CartProvider } from './context/CartContext';
+import { CartProvider, CartContext } from './context/CartContext';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Catalogo from './pages/Catalogo';
@@ -10,6 +10,7 @@ import AdminDashboard from './pages/AdminDashboard';
 function ContenidoApp() {
   const [vistaActual, setVistaActual] = useState('catalogo');
   const { user, logout } = useContext(AuthContext);
+  const { totalItems } = useContext(CartContext);
 
   const manejarLoginExitoso = (usuario) => {
     if (usuario?.rol === 'admin') {
@@ -38,7 +39,9 @@ function ContenidoApp() {
       >
         <strong style={{ fontSize: '18px' }}>BikeStore</strong>
         <button onClick={() => setVistaActual('catalogo')}>Catálogo</button>
-        <button onClick={() => setVistaActual('carrito')}>Ver Carrito</button>
+        <button onClick={() => setVistaActual('carrito')}>
+          Ver Carrito ({totalItems})
+        </button>
 
         {user?.rol === 'admin' && (
           <button onClick={() => setVistaActual('admin')}>Panel Admin</button>

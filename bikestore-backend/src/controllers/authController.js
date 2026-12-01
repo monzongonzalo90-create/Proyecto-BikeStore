@@ -1,81 +1,104 @@
-import { pool } from '../config/db.js';
+﻿import { pool } from '../config/db.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-
-// Clave secreta para los tokens (puedes moverla al .env más adelante)
-const JWT_SECRET = process.env.JWT_SECRET || 'clave_secreta_bike_store';
+import { JWT_SECRET } from '../config/jwtSecret.js';
 
 // Controlador de Registro
-export const registrarUsuario = async (req, res) => {
+export const registrarUsuario = async (req, res, next) => {
     try {
-        const { nombre, email, password, rol } = req.body;
+        const { nombre, email, password } = req.body;
 
-        // Verificar si el usuario ya existe
-        const [existingUser] = await pool.query('SELECT * FROM usuarios WHERE email = ?', [email]);
-        if (existingUser.length > 0) {
-            return res.status(400).json({ error: 'El correo electrónico ya está registrado.' });
+        if (!nombre || !email || !password) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'Los campos nombre, email y password son obligatorios.'
+            });
         }
 
-        // Cifrar la contraseña
+        const [existingUser] = await pool.query(
+            'SELECT * FROM usuarios WHERE email = ?',
+            [email]
+        );
+
+        if (existingUser.length > 0) {
+            return res.status(409).json({
+                ok: false,
+                mensaje: 'El correo electrónico ya está registrado.'
+            });
+        }
+
         const saltRounds = 10;
         const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-        // Insertar el nuevo usuario en la base de datos
         const [result] = await pool.query(
             'INSERT INTO usuarios (nombre, email, password, rol) VALUES (?, ?, ?, ?)',
-            [nombre, email, hashedPassword, rol || 'cliente']
+            [nombre, email, hashedPassword, 'cliente']
         );
 
-        res.status(201).json({ 
+        return res.status(201).json({
+            ok: true,
             mensaje: '¡Usuario registrado con éxito!',
-            userId: result.insertId 
+            userId: result.insertId
         });
-
     } catch (error) {
-        console.error('Error en el registro:', error);
-        res.status(500).json({ error: 'Error interno del servidor al registrar.' });
+        next(error);
     }
 };
 
 // Controlador de Login
-export const loginUsuario = async (req, res) => {
+export const loginUsuario = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
-        // Buscar el usuario por email
-        const [users] = await pool.query('SELECT * FROM usuarios WHERE email = ?', [email]);
+        if (!email || !password) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'Debes proporcionar email y password.'
+            });
+        }
+
+        const [users] = await pool.query(
+            'SELECT * FROM usuarios WHERE email = ?',
+            [email]
+        );
+
         if (users.length === 0) {
-            return res.status(401).json({ error: 'Credenciales inválidas (correo o contraseña incorrectos).' });
+            return res.status(401).json({
+                ok: false,
+                mensaje: 'Credenciales inválidas (correo o contraseña incorrectos).'
+            });
         }
 
         const user = users[0];
-
-        // Validar la contraseña cifrada
         const passwordMatch = await bcrypt.compare(password, user.password);
+
         if (!passwordMatch) {
-            return res.status(401).json({ error: 'Credenciales inválidas (correo o contraseña incorrectos).' });
+            return res.status(401).json({
+                ok: false,
+                mensaje: 'Credenciales inválidas (correo o contraseña incorrectos).'
+            });
         }
 
-        // Generar el Token JWT
+        const userId = user.id ?? user.id_usuario;
+
         const token = jwt.sign(
-            { id: user.id, email: user.email, rol: user.rol },
+            { id: userId, email: user.email, rol: user.rol },
             JWT_SECRET,
             { expiresIn: '8h' }
         );
 
-        res.json({
+        return res.status(200).json({
+            ok: true,
             mensaje: '¡Inicio de sesión exitoso!',
             token,
             usuario: {
-                id: user.id,
+                id: userId,
                 nombre: user.nombre,
                 email: user.email,
                 rol: user.rol
             }
         });
-
     } catch (error) {
-        console.error('Error en el login:', error);
-        res.status(500).json({ error: 'Error interno del servidor al iniciar sesión.' });
+        next(error);
     }
 };

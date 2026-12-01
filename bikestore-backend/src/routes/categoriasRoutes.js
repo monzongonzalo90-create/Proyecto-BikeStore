@@ -1,12 +1,11 @@
-const { Router } = require('express');
-const { getCategorias, createCategoria } = require('../controllers/categoriasController');
+﻿import { Router } from "express";
+import { getCategorias, createCategoria } from "../controllers/categoriasController.js";
+import { verificarToken } from "../middlewares/authMiddleware.js";
+import { verificarAdmin } from "../middlewares/adminMiddleware.js";
 
 const router = Router();
 
-// GET /api/categorias
-router.get('/', getCategorias);
+router.get("/", getCategorias);
+router.post("/", verificarToken, verificarAdmin, createCategoria);
 
-// POST /api/categorias
-router.post('/', createCategoria);
-
-module.exports = router;
+export default router;

@@ -1,10 +1,11 @@
-const { Router } = require('express');
+﻿import { Router } from "express";
+import { getVentas, createVenta } from "../controllers/ventasController.js";
+import { verificarToken } from "../middlewares/authMiddleware.js";
+import { verificarAdmin } from "../middlewares/adminMiddleware.js";
+
 const router = Router();
-const { getVentas, createVenta } = require('../controllers/ventasController');
 
-// Definición de Endpoints
-router.get('/', getVentas);
-router.post('/', createVenta);
+router.get("/", verificarToken, verificarAdmin, getVentas);
+router.post("/", verificarToken, createVenta);
 
-// Exportación del router
-module.exports = router;
+export default router;

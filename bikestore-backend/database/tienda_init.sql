@@ -90,8 +90,8 @@ INSERT IGNORE INTO roles (id_rol, nombre_rol) VALUES
     (2, 'cliente');
 
 INSERT IGNORE INTO usuarios (id, nombre, email, password, es_admin, rol) VALUES
-    (1, 'Administrador BikeStore', 'admin@bikestore.local', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 1, 'admin'),
-    (2, 'Cliente Demo', 'cliente@bikestore.local', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 0, 'cliente');
+    (1, 'Administrador BikeStore', 'admin@bikestore.local', '$2b$10$OqDW4V2Dtj5EKuu6whm1AuCeIoVFwFDAC24xnh4Nv0gEhQcsrgt4i', 1, 'admin'),
+    (2, 'Cliente Demo', 'cliente@bikestore.local', '$2b$10$OqDW4V2Dtj5EKuu6whm1AuCeIoVFwFDAC24xnh4Nv0gEhQcsrgt4i', 0, 'cliente');
 
 INSERT IGNORE INTO categorias (id_categoria, nombre_categoria) VALUES
     (1, 'Bicicletas'),

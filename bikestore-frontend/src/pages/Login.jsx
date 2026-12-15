@@ -4,13 +4,15 @@ import './Login.css';
 
 const Login = ({ onLoginSuccess, onIrARegistro }) => {
   const [modo, setModo] = useState('login'); // 'login' | 'recuperar'
-  const [pasoRecuperacion, setPasoRecuperacion] = useState(1); // 1: solicitar, 2: restablecer
+  const [pasoRecuperacion, setPasoRecuperacion] = useState(1); // 1: solicitar, 2: validar código y nueva clave
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
-  const [resetToken, setResetToken] = useState('');
+  const [verificationToken, setVerificationToken] = useState('');
+  const [codigo, setCodigo] = useState('');
   const [nuevaPassword, setNuevaPassword] = useState('');
   const [confirmarPassword, setConfirmarPassword] = useState('');
   const [mensaje, setMensaje] = useState('');
+  const [notaFallback, setNotaFallback] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
@@ -21,8 +23,10 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
     setPasoRecuperacion(1);
     setError('');
     setMensaje('');
+    setNotaFallback('');
     setPassword('');
-    setResetToken('');
+    setVerificationToken('');
+    setCodigo('');
     setNuevaPassword('');
     setConfirmarPassword('');
   };
@@ -31,6 +35,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
     e.preventDefault();
     setError('');
     setMensaje('');
+    setNotaFallback('');
     setCargando(true);
 
     const resultado = await login(correo, password);
@@ -47,6 +52,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
     e.preventDefault();
     setError('');
     setMensaje('');
+    setNotaFallback('');
     setCargando(true);
 
     const resultado = await recuperarPassword(correo);
@@ -57,8 +63,10 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
       return;
     }
 
-    setResetToken(resultado.resetToken);
+    setVerificationToken(resultado.verificationToken);
+    setCodigo('');
     setMensaje(resultado.message);
+    setNotaFallback(resultado.notaFallback || '');
     setPasoRecuperacion(2);
   };
 
@@ -67,6 +75,11 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
     setError('');
     setMensaje('');
 
+    if (!/^\d{6}$/.test(codigo.trim())) {
+      setError('Ingresa el código numérico de 6 dígitos.');
+      return;
+    }
+
     if (nuevaPassword !== confirmarPassword) {
       setError('Las contraseñas no coinciden.');
       return;
@@ -74,7 +87,8 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
 
     setCargando(true);
     const resultado = await restablecerPassword({
-      token: resetToken,
+      verificationToken,
+      codigo: codigo.trim(),
       nuevaPassword,
     });
     setCargando(false);
@@ -85,10 +99,12 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
     }
 
     setMensaje(resultado.message);
+    setNotaFallback('');
     setModo('login');
     setPasoRecuperacion(1);
     setPassword('');
-    setResetToken('');
+    setVerificationToken('');
+    setCodigo('');
     setNuevaPassword('');
     setConfirmarPassword('');
   };
@@ -103,6 +119,11 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
         </h2>
 
         {mensaje && <div className="alert-success">{mensaje}</div>}
+        {notaFallback && (
+          <div className="alert-success" style={{ background: '#fef3c7', color: '#92400e' }}>
+            {notaFallback}
+          </div>
+        )}
         {error && <div className="alert-error">{error}</div>}
 
         {modo === 'login' ? (
@@ -176,7 +197,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
               </div>
 
               <button type="submit" className="btn-submit" disabled={cargando}>
-                {cargando ? 'Generando código...' : 'Generar código de recuperación'}
+                {cargando ? 'Enviando código...' : 'Enviar código de 6 dígitos'}
               </button>
             </form>
 
@@ -194,14 +215,17 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
           <>
             <form onSubmit={handleRestablecerPassword}>
               <div className="form-group">
-                <label htmlFor="recuperar-token">Código de recuperación:</label>
+                <label htmlFor="recuperar-codigo">Código de 6 dígitos:</label>
                 <input
-                  id="recuperar-token"
+                  id="recuperar-codigo"
                   type="text"
-                  value={resetToken}
-                  onChange={(e) => setResetToken(e.target.value)}
+                  inputMode="numeric"
+                  maxLength={6}
+                  pattern="\d{6}"
+                  value={codigo}
+                  onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   required
-                  placeholder="Pega el código de recuperación"
+                  placeholder="Ej. 482910"
                 />
               </div>
 
@@ -237,6 +261,13 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
             </form>
 
             <div className="login-links">
+              <button
+                type="button"
+                className="btn-link"
+                onClick={() => setPasoRecuperacion(1)}
+              >
+                Solicitar un nuevo código
+              </button>
               <button
                 type="button"
                 className="btn-link"

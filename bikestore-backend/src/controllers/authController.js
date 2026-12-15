@@ -1,7 +1,9 @@
 ﻿import { pool } from '../config/db.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { JWT_SECRET } from '../config/jwtSecret.js';
+import { enviarCodigoRecuperacion } from '../config/mailer.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -132,7 +134,7 @@ export const loginUsuario = async (req, res, next) => {
     }
 };
 
-// Paso 1 de recuperación de contraseña (RF-16)
+// Paso 1 de recuperación de contraseña: código numérico de 6 dígitos por correo (RF-16)
 export const solicitarRecuperacionPassword = async (req, res, next) => {
     try {
         const correo = (req.body.correo ?? req.body.email ?? '').trim().toLowerCase();
@@ -165,20 +167,43 @@ export const solicitarRecuperacionPassword = async (req, res, next) => {
             });
         }
 
-        const resetToken = jwt.sign(
+        const codigo = String(crypto.randomInt(100000, 1000000));
+
+        const verificationToken = jwt.sign(
             {
                 id_usuario: user.id_usuario,
                 correo: user.correo,
+                codigo,
                 proposito: 'recuperar_password'
             },
             JWT_SECRET,
             { expiresIn: '15m' }
         );
 
+        const resultadoEnvio = await enviarCodigoRecuperacion({
+            correoDestino: user.correo,
+            nombre: user.nombre,
+            codigo
+        });
+
+        if (resultadoEnvio.enviadoPorCorreo) {
+            return res.status(200).json({
+                ok: true,
+                mensaje: 'Te enviamos un código de 6 dígitos a tu correo electrónico. Revisa tu bandeja de entrada o spam.',
+                verificationToken,
+                enviadoPorCorreo: true,
+                modoFallback: false,
+                expiraEnMinutos: 15
+            });
+        }
+
         return res.status(200).json({
             ok: true,
-            mensaje: 'Código de recuperación generado. Úsalo para establecer tu nueva contraseña.',
-            resetToken,
+            mensaje: 'Código de recuperación generado en modo prueba local.',
+            notaFallback: 'EMAIL_USER o EMAIL_PASS no están configurados en .env: consulta la consola del servidor backend para ver el código de 6 dígitos.',
+            verificationToken,
+            enviadoPorCorreo: false,
+            modoFallback: true,
             expiraEnMinutos: 15
         });
     } catch (error) {
@@ -186,16 +211,24 @@ export const solicitarRecuperacionPassword = async (req, res, next) => {
     }
 };
 
-// Paso 2 de restablecimiento de contraseña (RF-16)
+// Paso 2 de restablecimiento de contraseña validando código de 6 dígitos y verificationToken (RF-16)
 export const restablecerPassword = async (req, res, next) => {
     try {
-        const token = req.body.token?.trim();
+        const verificationToken = (req.body.verificationToken ?? req.body.token ?? '').trim();
+        const codigo = String(req.body.codigo ?? '').trim();
         const nuevaPassword = req.body.nuevaPassword ?? req.body.password;
 
-        if (!token || !nuevaPassword) {
+        if (!verificationToken || !codigo || !nuevaPassword) {
             return res.status(400).json({
                 ok: false,
-                mensaje: 'El token de recuperación y la nueva contraseña son obligatorios.'
+                mensaje: 'El token de verificación, el código de 6 dígitos y la nueva contraseña son obligatorios.'
+            });
+        }
+
+        if (!/^\d{6}$/.test(codigo)) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'El código de recuperación debe ser numérico de 6 dígitos.'
             });
         }
 
@@ -208,18 +241,25 @@ export const restablecerPassword = async (req, res, next) => {
 
         let decoded;
         try {
-            decoded = jwt.verify(token, JWT_SECRET);
+            decoded = jwt.verify(verificationToken, JWT_SECRET);
         } catch {
             return res.status(400).json({
                 ok: false,
-                mensaje: 'El código de recuperación es inválido o ha expirado.'
+                mensaje: 'La sesión de recuperación es inválida o ha expirado. Solicita un nuevo código.'
             });
         }
 
-        if (decoded.proposito !== 'recuperar_password' || !decoded.id_usuario) {
+        if (decoded.proposito !== 'recuperar_password' || !decoded.id_usuario || !decoded.codigo) {
             return res.status(400).json({
                 ok: false,
-                mensaje: 'Token de recuperación no válido para esta operación.'
+                mensaje: 'Token de verificación no válido para esta operación.'
+            });
+        }
+
+        if (String(decoded.codigo) !== codigo) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'El código de 6 dígitos ingresado es incorrecto.'
             });
         }
 

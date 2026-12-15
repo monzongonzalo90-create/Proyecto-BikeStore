@@ -72,8 +72,11 @@ export const AuthProvider = ({ children }) => {
       const response = await clienteAxios.post('/auth/recuperar-password', { correo });
       return {
         success: true,
-        message: response.data?.mensaje || 'Código de recuperación generado.',
-        resetToken: response.data?.resetToken || '',
+        message: response.data?.mensaje || 'Código de recuperación enviado.',
+        notaFallback: response.data?.notaFallback || '',
+        verificationToken: response.data?.verificationToken || '',
+        enviadoPorCorreo: Boolean(response.data?.enviadoPorCorreo),
+        modoFallback: Boolean(response.data?.modoFallback),
       };
     } catch (error) {
       return {
@@ -83,10 +86,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const restablecerPassword = async ({ token: resetToken, nuevaPassword }) => {
+  const restablecerPassword = async ({ verificationToken, codigo, nuevaPassword }) => {
     try {
       const response = await clienteAxios.post('/auth/restablecer-password', {
-        token: resetToken,
+        verificationToken,
+        codigo,
         nuevaPassword,
       });
       return {

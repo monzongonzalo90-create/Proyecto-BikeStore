@@ -4,7 +4,7 @@ import { CartContext } from "../../context/CartContext";
 
 const IMAGEN_FALLBACK = "/images/bicicleta_montana.jpg";
 
-export default function TarjetaProducto({ producto }) {
+export default function TarjetaProducto({ producto, onVerDetalle = null }) {
   const { carrito, agregarAlCarrito } = useContext(CartContext);
   const [agregado, setAgregado] = useState(false);
 
@@ -50,9 +50,18 @@ export default function TarjetaProducto({ producto }) {
     setTimeout(() => setAgregado(false), 1200);
   };
 
+  const abrirDetalle = () => {
+    if (onVerDetalle) {
+      onVerDetalle(producto);
+    }
+  };
+
   return (
     <article className="tarjeta-producto" data-id={articuloId}>
-      <div className="tarjeta-producto__media">
+      <div
+        className={`tarjeta-producto__media ${onVerDetalle ? "tarjeta-producto__media--clickable" : ""}`}
+        onClick={abrirDetalle}
+      >
         <img
           src={imagen_url || imagen || IMAGEN_FALLBACK}
           alt={nombre}
@@ -70,33 +79,57 @@ export default function TarjetaProducto({ producto }) {
         {categoria && (
           <span className="tarjeta-producto__categoria">{categoria}</span>
         )}
-        <h3 className="tarjeta-producto__titulo">{nombre}</h3>
+        <h3 className="tarjeta-producto__titulo">
+          {onVerDetalle ? (
+            <button
+              type="button"
+              className="tarjeta-producto__titulo-btn"
+              onClick={abrirDetalle}
+            >
+              {nombre}
+            </button>
+          ) : (
+            nombre
+          )}
+        </h3>
         {descripcion && (
           <p className="tarjeta-producto__descripcion">{descripcion}</p>
         )}
         <p className="tarjeta-producto__precio">{precioFormateado}</p>
         <BadgeDisponibilidad disponible={disponible} stock={stockNum} />
 
-        <button
-          type="button"
-          onClick={handleAgregar}
-          disabled={sinStock}
-          className={`tarjeta-producto__boton ${
-            sinStock
-              ? "tarjeta-producto__boton--deshabilitado"
+        <div className="tarjeta-producto__acciones">
+          <button
+            type="button"
+            onClick={handleAgregar}
+            disabled={sinStock}
+            className={`tarjeta-producto__boton ${
+              sinStock
+                ? "tarjeta-producto__boton--deshabilitado"
+                : agregado
+                ? "tarjeta-producto__boton--agregado"
+                : ""
+            }`}
+          >
+            {stockNum <= 0
+              ? "Sin stock"
+              : cantidadEnCarrito >= stockNum
+              ? "Máximo en carrito"
               : agregado
-              ? "tarjeta-producto__boton--agregado"
-              : ""
-          }`}
-        >
-          {stockNum <= 0
-            ? "Sin stock"
-            : cantidadEnCarrito >= stockNum
-            ? "Máximo en carrito"
-            : agregado
-            ? "¡Agregado!"
-            : "Agregar al carrito"}
-        </button>
+              ? "¡Agregado!"
+              : "Agregar al carrito"}
+          </button>
+
+          {onVerDetalle && (
+            <button
+              type="button"
+              className="tarjeta-producto__detalle-btn"
+              onClick={abrirDetalle}
+            >
+              Detalle
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

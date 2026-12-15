@@ -2,6 +2,8 @@ import React, { useContext } from 'react';
 import { CartContext } from '../context/CartContext';
 import './Carrito.css';
 
+const IMAGEN_FALLBACK = '/images/bicicleta_montana.jpg';
+
 const formatearMoneda = (valor) =>
   new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -21,51 +23,82 @@ const Carrito = ({ onIrACheckout, onIrACatalogo }) => {
 
   if (carrito.length === 0) {
     return (
-      <div className="carrito-vacio">
-        <h2>Tu carrito está vacío</h2>
-        <p>Explora el catálogo y agrega tus bicicletas o accesorios favoritos.</p>
-        {onIrACatalogo && (
-          <button
-            type="button"
-            className="btn-carrito-primario"
-            onClick={onIrACatalogo}
-          >
-            Ir al Catálogo
-          </button>
-        )}
+      <div className="bs-container">
+        <div className="carrito-vacio">
+          <span className="carrito-vacio__eyebrow">CARRITO DE COMPRAS</span>
+          <h2>Tu carrito está vacío</h2>
+          <p>Explora el catálogo y agrega tus bicicletas o accesorios favoritos.</p>
+          {onIrACatalogo && (
+            <button
+              type="button"
+              className="bs-btn bs-btn--primary"
+              onClick={onIrACatalogo}
+            >
+              Explorar catálogo
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="carrito-contenedor">
-      <h2>Carrito de Compras ({totalItems} {totalItems === 1 ? 'artículo' : 'artículos'})</h2>
+      <div className="carrito-encabezado">
+        <div>
+          <span className="carrito-vacio__eyebrow">TU COMPRA</span>
+          <h2>
+            Carrito de Compras ({totalItems}{' '}
+            {totalItems === 1 ? 'artículo' : 'artículos'})
+          </h2>
+        </div>
+        {onIrACatalogo && (
+          <button
+            type="button"
+            className="bs-btn bs-btn--outline bs-btn--sm"
+            onClick={onIrACatalogo}
+          >
+            ← Seguir comprando
+          </button>
+        )}
+      </div>
 
-      <table className="carrito-tabla">
-        <thead>
-          <tr>
-            <th>Artículo</th>
-            <th>Precio Unitario</th>
-            <th>Cantidad</th>
-            <th>Subtotal</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody>
+      <div className="carrito-layout">
+        {/* Columna izquierda: ítems */}
+        <section className="carrito-items-panel" aria-label="Artículos en el carrito">
           {carrito.map((item) => {
             const articuloId = item.id_articulo ?? item.id;
             const enTopeStock = item.cantidad >= item.stock;
+            const imgSrc = item.imagen_url || item.imagen || IMAGEN_FALLBACK;
 
             return (
-              <tr key={articuloId}>
-                <td>
-                  <strong>{item.nombre}</strong>
-                  <div className="carrito-stock-info">
-                    Stock disponible: {item.stock}
-                  </div>
-                </td>
-                <td>{formatearMoneda(item.precio)}</td>
-                <td>
+              <article key={articuloId} className="carrito-item-card">
+                <div className="carrito-item-thumb">
+                  <img
+                    src={imgSrc}
+                    alt={item.nombre}
+                    onError={(e) => {
+                      if (!e.currentTarget.src.endsWith(IMAGEN_FALLBACK)) {
+                        e.currentTarget.src = IMAGEN_FALLBACK;
+                      }
+                    }}
+                  />
+                </div>
+
+                <div className="carrito-item-info">
+                  {item.categoria && (
+                    <span className="carrito-item-cat">{item.categoria}</span>
+                  )}
+                  <h3>{item.nombre}</h3>
+                  <p className="carrito-item-precio">
+                    {formatearMoneda(item.precio)} <span>c/u</span>
+                  </p>
+                  <p className="carrito-stock-info">
+                    Stock disponible: {item.stock} unidad(es)
+                  </p>
+                </div>
+
+                <div className="carrito-item-controles">
                   <div className="carrito-cantidad-controles">
                     <button
                       type="button"
@@ -86,12 +119,15 @@ const Carrito = ({ onIrACheckout, onIrACatalogo }) => {
                       +
                     </button>
                   </div>
+
                   {enTopeStock && (
                     <small className="carrito-stock-tope">Máximo disponible</small>
                   )}
-                </td>
-                <td>{formatearMoneda(item.precio * item.cantidad)}</td>
-                <td>
+
+                  <strong className="carrito-item-subtotal">
+                    {formatearMoneda(item.precio * item.cantidad)}
+                  </strong>
+
                   <button
                     type="button"
                     className="btn-eliminar-item"
@@ -99,32 +135,52 @@ const Carrito = ({ onIrACheckout, onIrACatalogo }) => {
                   >
                     Eliminar
                   </button>
-                </td>
-              </tr>
+                </div>
+              </article>
             );
           })}
-        </tbody>
-      </table>
 
-      <div className="carrito-resumen-acciones">
-        <button
-          type="button"
-          className="btn-vaciar-carrito"
-          onClick={vaciarCarrito}
-        >
-          Vaciar Carrito
-        </button>
+          <div className="carrito-pie-lista">
+            <button
+              type="button"
+              className="btn-vaciar-carrito"
+              onClick={vaciarCarrito}
+            >
+              Vaciar carrito
+            </button>
+          </div>
+        </section>
 
-        <div className="carrito-total-bloque">
-          <h3>Total a Pagar: {formatearMoneda(totalPagar)}</h3>
+        {/* Columna derecha: resumen de compra */}
+        <aside className="carrito-resumen-card">
+          <h3>Resumen de compra</h3>
+
+          <div className="carrito-resumen-linea">
+            <span>Artículos ({totalItems})</span>
+            <span>{formatearMoneda(totalPagar)}</span>
+          </div>
+          <div className="carrito-resumen-linea">
+            <span>Envío en Colombia</span>
+            <span>Incluido en confirmación</span>
+          </div>
+
+          <div className="carrito-resumen-total">
+            <span>Total a pagar</span>
+            <strong>{formatearMoneda(totalPagar)}</strong>
+          </div>
+
           <button
             type="button"
-            className="btn-proceder-pago"
+            className="bs-btn bs-btn--primary carrito-btn-pago"
             onClick={onIrACheckout}
           >
             Proceder al Pago
           </button>
-        </div>
+
+          <p className="carrito-nota-segura">
+            Compra protegida · Stock verificado antes de confirmar el pedido.
+          </p>
+        </aside>
       </div>
     </div>
   );

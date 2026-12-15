@@ -2,7 +2,7 @@ import React, { useState, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import './Login.css';
 
-const Login = ({ onLoginSuccess, onIrARegistro }) => {
+const Login = ({ onLoginSuccess, onIrARegistro, onIrAInicio }) => {
   const [modo, setModo] = useState('login'); // 'login' | 'recuperar'
   const [pasoRecuperacion, setPasoRecuperacion] = useState(1); // 1: solicitar, 2: validar código y nueva clave
   const [correo, setCorreo] = useState('');
@@ -112,25 +112,31 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
   return (
     <div className="login-container">
       <div className="login-card">
-        <h2>
-          {modo === 'login'
-            ? 'Bike Store - Iniciar Sesión'
-            : 'Bike Store - Recuperar Contraseña'}
-        </h2>
+        <div className="login-card__header">
+          <span className="login-card__eyebrow">BIKESTORE · MI CUENTA</span>
+          <h2>
+            {modo === 'login'
+              ? 'Iniciar Sesión'
+              : 'Recuperar Contraseña'}
+          </h2>
+          <p className="login-card__sub">
+            {modo === 'login'
+              ? 'Accede con tu correo para comprar y gestionar tus pedidos.'
+              : pasoRecuperacion === 1
+              ? 'Te enviaremos un código de 6 dígitos a tu correo registrado.'
+              : 'Ingresa el código recibido y define tu nueva contraseña.'}
+          </p>
+        </div>
 
         {mensaje && <div className="alert-success">{mensaje}</div>}
-        {notaFallback && (
-          <div className="alert-success" style={{ background: '#fef3c7', color: '#92400e' }}>
-            {notaFallback}
-          </div>
-        )}
+        {notaFallback && <div className="alert-warning">{notaFallback}</div>}
         {error && <div className="alert-error">{error}</div>}
 
         {modo === 'login' ? (
           <>
             <form onSubmit={handleSubmitLogin}>
               <div className="form-group">
-                <label htmlFor="login-correo">Correo Electrónico:</label>
+                <label htmlFor="login-correo">Correo Electrónico</label>
                 <input
                   id="login-correo"
                   type="email"
@@ -142,19 +148,19 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="login-password">Contraseña:</label>
+                <label htmlFor="login-password">Contraseña</label>
                 <input
                   id="login-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  placeholder="********"
+                  placeholder="Ingresa tu contraseña"
                 />
               </div>
 
               <button type="submit" className="btn-submit" disabled={cargando}>
-                {cargando ? 'Ingresando...' : 'Ingresar'}
+                {cargando ? 'Ingresando...' : 'Ingresar a mi cuenta'}
               </button>
             </form>
 
@@ -179,13 +185,23 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
                   </button>
                 </p>
               )}
+
+              {onIrAInicio && (
+                <button
+                  type="button"
+                  className="btn-link btn-link--muted"
+                  onClick={onIrAInicio}
+                >
+                  ← Volver al inicio de la tienda
+                </button>
+              )}
             </div>
           </>
         ) : pasoRecuperacion === 1 ? (
           <>
             <form onSubmit={handleSolicitarRecuperacion}>
               <div className="form-group">
-                <label htmlFor="recuperar-correo">Correo registrado:</label>
+                <label htmlFor="recuperar-correo">Correo registrado</label>
                 <input
                   id="recuperar-correo"
                   type="email"
@@ -207,7 +223,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
                 className="btn-link"
                 onClick={() => cambiarModo('login')}
               >
-                Volver a iniciar sesión
+                ← Volver a iniciar sesión
               </button>
             </div>
           </>
@@ -215,7 +231,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
           <>
             <form onSubmit={handleRestablecerPassword}>
               <div className="form-group">
-                <label htmlFor="recuperar-codigo">Código de 6 dígitos:</label>
+                <label htmlFor="recuperar-codigo">Código de 6 dígitos</label>
                 <input
                   id="recuperar-codigo"
                   type="text"
@@ -230,7 +246,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="nueva-password">Nueva Contraseña:</label>
+                <label htmlFor="nueva-password">Nueva Contraseña</label>
                 <input
                   id="nueva-password"
                   type="password"
@@ -243,7 +259,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="confirmar-password">Confirmar Contraseña:</label>
+                <label htmlFor="confirmar-password">Confirmar Contraseña</label>
                 <input
                   id="confirmar-password"
                   type="password"
@@ -273,7 +289,7 @@ const Login = ({ onLoginSuccess, onIrARegistro }) => {
                 className="btn-link"
                 onClick={() => cambiarModo('login')}
               >
-                Volver a iniciar sesión
+                ← Volver a iniciar sesión
               </button>
             </div>
           </>

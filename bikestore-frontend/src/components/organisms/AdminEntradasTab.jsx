@@ -78,8 +78,35 @@ export default function AdminEntradasTab() {
     }
   };
 
+  const totalUnidadesStock = articulos.reduce(
+    (acc, art) => acc + (Number(art.stock) || 0),
+    0
+  );
+  const articulosBajoStock = articulos.filter(
+    (art) => Number(art.activo) === 1 && Number(art.stock) <= 5
+  );
+
   return (
     <div className="admin-seccion">
+      {/* Estado actual de inventario */}
+      <div className="admin-kpi-grid">
+        <div className="admin-kpi-card admin-kpi-card--navy">
+          <div className="admin-kpi-label">Artículos en Inventario</div>
+          <div className="admin-kpi-valor">{articulos.length}</div>
+          <div className="admin-kpi-sub">Referencias registradas en catálogo</div>
+        </div>
+        <div className="admin-kpi-card admin-kpi-card--success">
+          <div className="admin-kpi-label">Unidades Totales</div>
+          <div className="admin-kpi-valor">{totalUnidadesStock} uds</div>
+          <div className="admin-kpi-sub">Existencias acumuladas en bodega</div>
+        </div>
+        <div className="admin-kpi-card admin-kpi-card--warning">
+          <div className="admin-kpi-label">Stock Bajo (≤ 5 uds)</div>
+          <div className="admin-kpi-valor">{articulosBajoStock.length}</div>
+          <div className="admin-kpi-sub">Artículos activos por reabastecer</div>
+        </div>
+      </div>
+
       {/* Formulario de ingreso de mercancía (HU-07) */}
       <section className="admin-card">
         <h3>Registrar Entrada de Mercancía (HU-07)</h3>
@@ -139,6 +166,63 @@ export default function AdminEntradasTab() {
             </button>
           </div>
         </form>
+      </section>
+
+      {/* Tabla de estado actual de existencias */}
+      <section className="admin-card">
+        <h3>Estado Actual de Existencias</h3>
+        {articulos.length === 0 ? (
+          <p>No hay artículos registrados en inventario.</p>
+        ) : (
+          <div className="admin-tabla-wrapper">
+            <table className="admin-tabla">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Artículo</th>
+                  <th>Categoría</th>
+                  <th>Stock Disponible</th>
+                  <th>Nivel</th>
+                </tr>
+              </thead>
+              <tbody>
+                {articulos.map((art) => {
+                  const stockNum = Number(art.stock) || 0;
+                  const activo = Number(art.activo) === 1;
+                  return (
+                    <tr key={art.id_articulo}>
+                      <td>#{art.id_articulo}</td>
+                      <td>
+                        <strong>{art.nombre}</strong>
+                      </td>
+                      <td>{art.categoria}</td>
+                      <td>{stockNum} uds</td>
+                      <td>
+                        <span
+                          className={`admin-badge ${
+                            !activo
+                              ? 'admin-badge--inactivo'
+                              : stockNum <= 5
+                              ? 'admin-badge--bajo'
+                              : 'admin-badge--activo'
+                          }`}
+                        >
+                          {!activo
+                            ? 'Inactivo'
+                            : stockNum === 0
+                            ? 'Agotado'
+                            : stockNum <= 5
+                            ? 'Stock bajo'
+                            : 'Óptimo'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Historial de entradas de mercancía */}

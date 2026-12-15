@@ -35,6 +35,7 @@ export default function AdminProductosTab() {
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
 
+  const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
   const [form, setForm] = useState(FORM_INICIAL);
   const [guardando, setGuardando] = useState(false);
@@ -88,6 +89,17 @@ export default function AdminProductosTab() {
     cargarProductos();
   }, [cargarProductos]);
 
+  const abrirNuevoProducto = () => {
+    setEditandoId(null);
+    setForm({
+      ...FORM_INICIAL,
+      id_categoria: categorias[0] ? String(categorias[0].id_categoria) : '',
+    });
+    setMostrarFormulario((prev) => (editandoId ? true : !prev));
+    setError('');
+    setMensaje('');
+  };
+
   const iniciarEdicion = (producto) => {
     setEditandoId(producto.id_articulo);
     setForm({
@@ -98,12 +110,14 @@ export default function AdminProductosTab() {
       stock: String(producto.stock ?? 0),
       imagen_url: producto.imagen_url || '',
     });
+    setMostrarFormulario(true);
     setError('');
     setMensaje('');
   };
 
   const cancelarEdicion = () => {
     setEditandoId(null);
+    setMostrarFormulario(false);
     setForm({
       ...FORM_INICIAL,
       id_categoria: categorias[0] ? String(categorias[0].id_categoria) : '',
@@ -168,125 +182,143 @@ export default function AdminProductosTab() {
 
   return (
     <div className="admin-seccion">
-      {/* Formulario de creación / edición (RF-17, RF-18) */}
-      <section className="admin-card">
-        <h3>
-          {editandoId
-            ? `Editar Artículo #${editandoId}`
-            : 'Crear Nuevo Artículo'}
-        </h3>
+      {mensaje && <div className="admin-alerta admin-alerta--exito">{mensaje}</div>}
+      {error && <div className="admin-alerta admin-alerta--error">{error}</div>}
 
-        {mensaje && <div className="admin-alerta admin-alerta--exito">{mensaje}</div>}
-        {error && <div className="admin-alerta admin-alerta--error">{error}</div>}
-
-        <form className="admin-form-grid" onSubmit={handleSubmit}>
-          <div className="admin-campo">
-            <label htmlFor="prod-nombre">Nombre:</label>
-            <input
-              id="prod-nombre"
-              type="text"
-              value={form.nombre}
-              onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-              required
-              placeholder="Ej. Bicicleta Gravel 700c"
-            />
-          </div>
-
-          <div className="admin-campo">
-            <label htmlFor="prod-categoria">Categoría:</label>
-            <select
-              id="prod-categoria"
-              value={form.id_categoria}
-              onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
-              required
+      {/* Formulario desplegable de creación / edición (RF-17, RF-18) */}
+      {mostrarFormulario && (
+        <section className="admin-card">
+          <div className="admin-card-cabecera">
+            <h3>
+              {editandoId
+                ? `Editar Artículo #${editandoId}`
+                : 'Nuevo Producto'}
+            </h3>
+            <button
+              type="button"
+              className="admin-btn admin-btn--chico admin-btn--secundario"
+              onClick={cancelarEdicion}
             >
-              <option value="">Selecciona una categoría</option>
-              {categorias.map((cat) => (
-                <option key={cat.id_categoria} value={String(cat.id_categoria)}>
-                  {cat.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="admin-campo">
-            <label htmlFor="prod-precio">Precio (COP):</label>
-            <input
-              id="prod-precio"
-              type="number"
-              min="0"
-              step="100"
-              value={form.precio}
-              onChange={(e) => setForm({ ...form, precio: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="admin-campo">
-            <label htmlFor="prod-stock">Stock:</label>
-            <input
-              id="prod-stock"
-              type="number"
-              min="0"
-              step="1"
-              value={form.stock}
-              onChange={(e) => setForm({ ...form, stock: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="admin-campo admin-campo--ancho">
-            <label htmlFor="prod-imagen">Ruta de Imagen (imagen_url):</label>
-            <input
-              id="prod-imagen"
-              type="text"
-              list="imagenes-sugeridas"
-              value={form.imagen_url}
-              onChange={(e) => setForm({ ...form, imagen_url: e.target.value })}
-              placeholder="/images/bicicleta_montana.jpg"
-            />
-            <datalist id="imagenes-sugeridas">
-              {IMAGENES_SUGERIDAS.map((img) => (
-                <option key={img} value={img} />
-              ))}
-            </datalist>
-          </div>
-
-          <div className="admin-campo admin-campo--ancho">
-            <label htmlFor="prod-descripcion">Descripción:</label>
-            <textarea
-              id="prod-descripcion"
-              rows={2}
-              value={form.descripcion}
-              onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
-              placeholder="Características principales del artículo"
-            />
-          </div>
-
-          <div className="admin-form-acciones">
-            <button type="submit" className="admin-btn admin-btn--primario" disabled={guardando}>
-              {guardando
-                ? 'Guardando...'
-                : editandoId
-                ? 'Guardar Cambios'
-                : 'Crear Artículo'}
+              Cerrar
             </button>
-            {editandoId && (
+          </div>
+
+          <form className="admin-form-grid" onSubmit={handleSubmit}>
+            <div className="admin-campo">
+              <label htmlFor="prod-nombre">Nombre:</label>
+              <input
+                id="prod-nombre"
+                type="text"
+                value={form.nombre}
+                onChange={(e) => setForm({ ...form, nombre: e.target.value })}
+                required
+                placeholder="Ej. Bicicleta Gravel 700c"
+              />
+            </div>
+
+            <div className="admin-campo">
+              <label htmlFor="prod-categoria">Categoría:</label>
+              <select
+                id="prod-categoria"
+                value={form.id_categoria}
+                onChange={(e) => setForm({ ...form, id_categoria: e.target.value })}
+                required
+              >
+                <option value="">Selecciona una categoría</option>
+                {categorias.map((cat) => (
+                  <option key={cat.id_categoria} value={String(cat.id_categoria)}>
+                    {cat.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="admin-campo">
+              <label htmlFor="prod-precio">Precio (COP):</label>
+              <input
+                id="prod-precio"
+                type="number"
+                min="0"
+                step="100"
+                value={form.precio}
+                onChange={(e) => setForm({ ...form, precio: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="admin-campo">
+              <label htmlFor="prod-stock">Stock:</label>
+              <input
+                id="prod-stock"
+                type="number"
+                min="0"
+                step="1"
+                value={form.stock}
+                onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="admin-campo admin-campo--ancho">
+              <label htmlFor="prod-imagen">Ruta de Imagen (imagen_url):</label>
+              <input
+                id="prod-imagen"
+                type="text"
+                list="imagenes-sugeridas"
+                value={form.imagen_url}
+                onChange={(e) => setForm({ ...form, imagen_url: e.target.value })}
+                placeholder="/images/bicicleta_montana.jpg"
+              />
+              <datalist id="imagenes-sugeridas">
+                {IMAGENES_SUGERIDAS.map((img) => (
+                  <option key={img} value={img} />
+                ))}
+              </datalist>
+            </div>
+
+            <div className="admin-campo admin-campo--ancho">
+              <label htmlFor="prod-descripcion">Descripción:</label>
+              <textarea
+                id="prod-descripcion"
+                rows={2}
+                value={form.descripcion}
+                onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
+                placeholder="Características principales del artículo"
+              />
+            </div>
+
+            <div className="admin-form-acciones">
+              <button type="submit" className="admin-btn admin-btn--primario" disabled={guardando}>
+                {guardando
+                  ? 'Guardando...'
+                  : editandoId
+                  ? 'Guardar Cambios'
+                  : 'Crear Artículo'}
+              </button>
               <button
                 type="button"
                 className="admin-btn admin-btn--secundario"
                 onClick={cancelarEdicion}
               >
-                Cancelar Edición
+                Cancelar
               </button>
-            )}
-          </div>
-        </form>
-      </section>
+            </div>
+          </form>
+        </section>
+      )}
 
       {/* Búsqueda, filtros y listado completo (RF-19, RF-20) */}
       <section className="admin-card">
-        <h3>Listado de Artículos ({productos.length})</h3>
+        <div className="admin-card-cabecera">
+          <h3>Catálogo de Productos ({productos.length})</h3>
+          <button
+            type="button"
+            className="admin-btn admin-btn--primario"
+            onClick={abrirNuevoProducto}
+          >
+            {mostrarFormulario && !editandoId ? 'Ocultar formulario' : '+ Nuevo Producto'}
+          </button>
+        </div>
 
         <div className="admin-filtros">
           <div className="admin-campo">

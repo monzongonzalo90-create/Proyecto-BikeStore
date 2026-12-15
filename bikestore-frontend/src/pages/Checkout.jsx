@@ -29,94 +29,102 @@ const Checkout = ({ onVolverAlCarrito, onIrALogin, onIrACatalogo }) => {
     }
   }, [user, titular]);
 
-  // RF-12: Mostrar confirmación con número único de pedido tras checkout exitoso
+  // RF-12: Confirmación con número único de pedido
   if (confirmacion) {
     const { comprobante, mensaje } = confirmacion;
 
     return (
-      <section className="checkout-confirmacion">
-        <div className="checkout-confirmacion-banner">
-          <h2>¡Compra Confirmada!</h2>
-          <p>{mensaje}</p>
-          <p>
-            <strong>Número único de pedido: #{comprobante.id_pedido}</strong>
+      <div className="bs-container">
+        <section className="checkout-confirmacion">
+          <div className="checkout-confirmacion-banner">
+            <h2>¡Compra Confirmada!</h2>
+            <p>{mensaje}</p>
+            <p>
+              <strong>Número único de pedido: #{comprobante.id_pedido}</strong>
+            </p>
+          </div>
+
+          <div className="checkout-meta">
+            <div>
+              <strong>Cliente:</strong> {comprobante.cliente}
+            </div>
+            <div>
+              <strong>Correo:</strong> {comprobante.correo}
+            </div>
+            <div>
+              <strong>Estado del pedido:</strong> {comprobante.estado_pedido}
+            </div>
+            <div>
+              <strong>Estado del pago:</strong> {comprobante.estado_pago}
+            </div>
+            <div>
+              <strong>Método de pago:</strong> {comprobante.metodo_pago}
+            </div>
+            <div>
+              <strong>Cuenta / Tarjeta:</strong> {comprobante.cuenta_simulada}
+            </div>
+            <div>
+              <strong>Dirección de envío:</strong> {comprobante.direccion_envio}
+            </div>
+            <div>
+              <strong>Fecha:</strong>{' '}
+              {comprobante.fecha
+                ? new Date(comprobante.fecha).toLocaleString('es-CO')
+                : 'Reciente'}
+            </div>
+          </div>
+
+          <h3>Detalle del Pedido</h3>
+          <ul className="checkout-lista">
+            {comprobante.items.map((item) => (
+              <li key={item.id_articulo}>
+                <span>
+                  {item.nombre} × {item.cantidad} ({formatearMoneda(item.precio_unitario)} c/u)
+                </span>
+                <strong>{formatearMoneda(item.subtotal)}</strong>
+              </li>
+            ))}
+          </ul>
+
+          <div className="checkout-total-linea">
+            <span>Total Pagado:</span>
+            <span>{formatearMoneda(comprobante.total)}</span>
+          </div>
+
+          <p className="checkout-nota-academica">
+            Comprobante generado bajo flujo de pago simulado con fines académicos (Proyecto BikeStore ADSO SENA).
           </p>
-        </div>
 
-        <div className="checkout-meta">
-          <div>
-            <strong>Cliente:</strong> {comprobante.cliente}
-          </div>
-          <div>
-            <strong>Correo:</strong> {comprobante.correo}
-          </div>
-          <div>
-            <strong>Estado del pedido:</strong> {comprobante.estado_pedido}
-          </div>
-          <div>
-            <strong>Estado del pago:</strong> {comprobante.estado_pago}
-          </div>
-          <div>
-            <strong>Método de pago:</strong> {comprobante.metodo_pago}
-          </div>
-          <div>
-            <strong>Cuenta / Tarjeta:</strong> {comprobante.cuenta_simulada}
-          </div>
-          <div>
-            <strong>Dirección de envío:</strong> {comprobante.direccion_envio}
-          </div>
-          <div>
-            <strong>Fecha:</strong>{' '}
-            {comprobante.fecha
-              ? new Date(comprobante.fecha).toLocaleString('es-CO')
-              : 'Reciente'}
-          </div>
-        </div>
-
-        <h3>Detalle del Pedido</h3>
-        <ul className="checkout-lista">
-          {comprobante.items.map((item) => (
-            <li key={item.id_articulo}>
-              <span>
-                {item.nombre} × {item.cantidad} ({formatearMoneda(item.precio_unitario)} c/u)
-              </span>
-              <strong>{formatearMoneda(item.subtotal)}</strong>
-            </li>
-          ))}
-        </ul>
-
-        <div className="checkout-total-linea">
-          <span>Total Pagado:</span>
-          <span>{formatearMoneda(comprobante.total)}</span>
-        </div>
-
-        {onIrACatalogo && (
-          <button
-            type="button"
-            className="btn-carrito-primario"
-            onClick={onIrACatalogo}
-          >
-            Seguir comprando en el catálogo
-          </button>
-        )}
-      </section>
+          {onIrACatalogo && (
+            <button
+              type="button"
+              className="bs-btn bs-btn--primary"
+              onClick={onIrACatalogo}
+            >
+              Seguir comprando en el catálogo
+            </button>
+          )}
+        </section>
+      </div>
     );
   }
 
   if (carrito.length === 0) {
     return (
-      <div className="carrito-vacio">
-        <h2>No tienes artículos para pagar</h2>
-        <p>Agrega artículos desde el catálogo antes de ir al checkout.</p>
-        {onIrACatalogo && (
-          <button
-            type="button"
-            className="btn-carrito-primario"
-            onClick={onIrACatalogo}
-          >
-            Ir al Catálogo
-          </button>
-        )}
+      <div className="bs-container">
+        <div className="carrito-vacio">
+          <h2>No tienes artículos para pagar</h2>
+          <p>Agrega artículos desde el catálogo antes de ir al checkout.</p>
+          {onIrACatalogo && (
+            <button
+              type="button"
+              className="bs-btn bs-btn--primary"
+              onClick={onIrACatalogo}
+            >
+              Ir al Catálogo
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -159,12 +167,15 @@ const Checkout = ({ onVolverAlCarrito, onIrALogin, onIrACatalogo }) => {
 
   return (
     <section className="checkout-contenedor">
-      <h2>Checkout — Resumen y Pago Simulado</h2>
+      <span className="carrito-vacio__eyebrow">FINALIZAR COMPRA</span>
+      <h2>Resumen de Pedido y Pago Simulado</h2>
 
       <div className="checkout-grid">
         {/* RF-09: Resumen previo del pedido */}
         <div className="checkout-card">
-          <h3>Resumen del Pedido ({totalItems} {totalItems === 1 ? 'ítem' : 'ítems'})</h3>
+          <h3>
+            Resumen del Pedido ({totalItems} {totalItems === 1 ? 'ítem' : 'ítems'})
+          </h3>
           <ul className="checkout-lista">
             {carrito.map((item) => {
               const articuloId = item.id_articulo ?? item.id;
@@ -187,29 +198,33 @@ const Checkout = ({ onVolverAlCarrito, onIrALogin, onIrACatalogo }) => {
           {onVolverAlCarrito && (
             <button
               type="button"
-              className="btn-secundario"
+              className="bs-btn bs-btn--outline"
               onClick={onVolverAlCarrito}
             >
-              Volver al Carrito
+              ← Volver al Carrito
             </button>
           )}
         </div>
 
         {/* RF-10 y RF-11: Datos de envío y pago simulado */}
         <div className="checkout-card">
-          <h3>Datos de Envío y Pago Simulado</h3>
+          <h3>Datos de Envío y Pago</h3>
+
+          <div className="checkout-nota-academica">
+            <strong>Pago simulado académico:</strong> Esta pasarela simula la validación de pago para el proyecto BikeStore ADSO SENA. No se realizan cargos financieros reales.
+          </div>
 
           {error && <div className="alert-error">{error}</div>}
 
           {!user || !token ? (
             <div>
-              <p>
+              <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>
                 Para generar tu pedido y descontar el inventario debes iniciar sesión con tu cuenta.
               </p>
               {onIrALogin && (
                 <button
                   type="button"
-                  className="btn-proceder-pago"
+                  className="bs-btn bs-btn--primary"
                   onClick={onIrALogin}
                 >
                   Iniciar Sesión para Pagar
@@ -273,7 +288,8 @@ const Checkout = ({ onVolverAlCarrito, onIrALogin, onIrACatalogo }) => {
               <div className="checkout-acciones">
                 <button
                   type="submit"
-                  className="btn-proceder-pago"
+                  className="bs-btn bs-btn--primary"
+                  style={{ width: '100%' }}
                   disabled={cargando}
                 >
                   {cargando ? 'Procesando pago...' : 'Confirmar y Pagar'}

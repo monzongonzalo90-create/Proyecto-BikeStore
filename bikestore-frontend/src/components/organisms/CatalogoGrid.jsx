@@ -7,6 +7,7 @@ export default function CatalogoGrid({
   cargando = false,
   error = "",
   onReintentar,
+  onVerDetalle = null,
   mensajeVacio = "",
   onLimpiarFiltros = null,
 }) {
@@ -40,7 +41,7 @@ export default function CatalogoGrid({
             className="btn-reintentar"
             onClick={onLimpiarFiltros}
           >
-            Ver todas las categorías
+            Ver todo el catálogo
           </button>
         )}
       </div>
@@ -50,7 +51,11 @@ export default function CatalogoGrid({
   return (
     <section className="catalogo-grid" aria-label="Catálogo de productos">
       {productos.map((item) => (
-        <TarjetaProducto key={item.id_articulo} producto={item} />
+        <TarjetaProducto
+          key={item.id_articulo}
+          producto={item}
+          onVerDetalle={onVerDetalle}
+        />
       ))}
     </section>
   );

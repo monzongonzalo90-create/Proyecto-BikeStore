@@ -5,13 +5,28 @@ import "./Catalogo.css";
 
 const IMAGEN_FALLBACK = "/images/bicicleta_montana.jpg";
 
-export default function Catalogo() {
+export default function Catalogo({
+  categoriaInicial = "todas",
+  busquedaInicial = "",
+  onCategoriaChange = null,
+  onBusquedaChange = null,
+  onVerDetalle = null,
+}) {
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
-  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState("todas");
+  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState(categoriaInicial);
   const [ordenPrecio, setOrdenPrecio] = useState("");
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setCategoriaSeleccionada(categoriaInicial || "todas");
+  }, [categoriaInicial]);
+
+  useEffect(() => {
+    setBusqueda(busquedaInicial || "");
+  }, [busquedaInicial]);
 
   const cargarCategorias = useCallback(async () => {
     try {
@@ -90,28 +105,69 @@ export default function Catalogo() {
     cargarCatalogo();
   }, [cargarCatalogo]);
 
-  const limpiarFiltros = () => {
-    setCategoriaSeleccionada("todas");
-    setOrdenPrecio("");
+  const cambiarCategoria = (valor) => {
+    setCategoriaSeleccionada(valor);
+    if (onCategoriaChange) onCategoriaChange(valor);
   };
 
+  const cambiarBusqueda = (valor) => {
+    setBusqueda(valor);
+    if (onBusquedaChange) onBusquedaChange(valor);
+  };
+
+  const limpiarFiltros = () => {
+    cambiarCategoria("todas");
+    setOrdenPrecio("");
+    cambiarBusqueda("");
+  };
+
+  const termino = busqueda.trim().toLowerCase();
+  const productosFiltrados = termino
+    ? productos.filter(
+        (p) =>
+          p.nombre.toLowerCase().includes(termino) ||
+          (p.descripcion && p.descripcion.toLowerCase().includes(termino)) ||
+          (p.categoria && p.categoria.toLowerCase().includes(termino))
+      )
+    : productos;
+
   const hayFiltroActivo =
-    categoriaSeleccionada !== "todas" || ordenPrecio !== "";
+    categoriaSeleccionada !== "todas" || ordenPrecio !== "" || termino !== "";
 
   return (
-    <main className="catalogo-contenedor">
+    <div className="catalogo-contenedor">
       <header className="catalogo-encabezado">
-        <h1>Catálogo de Productos — BikeStore</h1>
-        <p>Explora las bicicletas y accesorios disponibles en nuestra tienda.</p>
+        <div>
+          <span className="catalogo-eyebrow">CATÁLOGO OFICIAL</span>
+          <h1>Bicicletas y Accesorios BikeStore</h1>
+          <p>
+            Encuentra equipamiento disponible en tiempo real con entrega en todo Colombia.
+          </p>
+        </div>
+        <span className="catalogo-contador">
+          {productosFiltrados.length}{" "}
+          {productosFiltrados.length === 1 ? "artículo" : "artículos"}
+        </span>
       </header>
 
       <section className="catalogo-controles" aria-label="Filtros y ordenamiento">
+        <div className="catalogo-filtro">
+          <label htmlFor="filtro-busqueda">Buscar artículo:</label>
+          <input
+            id="filtro-busqueda"
+            type="search"
+            value={busqueda}
+            onChange={(e) => cambiarBusqueda(e.target.value)}
+            placeholder="Nombre o palabra clave..."
+          />
+        </div>
+
         <div className="catalogo-filtro">
           <label htmlFor="filtro-categoria">Categoría:</label>
           <select
             id="filtro-categoria"
             value={categoriaSeleccionada}
-            onChange={(e) => setCategoriaSeleccionada(e.target.value)}
+            onChange={(e) => cambiarCategoria(e.target.value)}
           >
             <option value="todas">Todas las categorías</option>
             {categorias.map((cat) => (
@@ -147,17 +203,18 @@ export default function Catalogo() {
       </section>
 
       <CatalogoGrid
-        productos={productos}
+        productos={productosFiltrados}
         cargando={cargando}
         error={error}
         onReintentar={cargarCatalogo}
+        onVerDetalle={onVerDetalle}
         mensajeVacio={
-          categoriaSeleccionada !== "todas"
-            ? "No hay artículos disponibles en la categoría seleccionada."
+          hayFiltroActivo
+            ? "No hay artículos disponibles con los filtros o búsqueda seleccionados."
             : "No hay productos disponibles para mostrar en este momento."
         }
         onLimpiarFiltros={hayFiltroActivo ? limpiarFiltros : null}
       />
-    </main>
+    </div>
   );
 }

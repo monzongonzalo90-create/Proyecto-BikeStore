@@ -2,24 +2,30 @@
 import BadgeDisponibilidad from "../atoms/BadgeDisponibilidad";
 import { CartContext } from "../../context/CartContext";
 
+const IMAGEN_FALLBACK = "/images/bicicleta_montana.jpg";
+
 export default function TarjetaProducto({ producto }) {
   const { carrito, agregarAlCarrito } = useContext(CartContext);
   const [agregado, setAgregado] = useState(false);
 
   const {
-    id,
     id_articulo,
+    id,
     nombre,
+    descripcion,
     precio,
     stock,
     disponible,
     imagen,
+    imagen_url,
     categoria,
   } = producto;
 
-  const productoId = id ?? id_articulo;
+  const articuloId = id_articulo ?? id;
   const stockNum = Number(stock) || 0;
-  const itemEnCarrito = carrito.find((item) => item.id === productoId);
+  const itemEnCarrito = carrito.find(
+    (item) => (item.id_articulo ?? item.id) === articuloId
+  );
   const cantidadEnCarrito = itemEnCarrito ? itemEnCarrito.cantidad : 0;
   const sinStock = !disponible || stockNum <= 0 || cantidadEnCarrito >= stockNum;
 
@@ -31,19 +37,32 @@ export default function TarjetaProducto({ producto }) {
 
   const handleAgregar = () => {
     if (sinStock) return;
-    agregarAlCarrito({ ...producto, id: productoId, stock: stockNum }, 1);
+    agregarAlCarrito(
+      {
+        ...producto,
+        id: articuloId,
+        id_articulo: articuloId,
+        stock: stockNum,
+      },
+      1
+    );
     setAgregado(true);
     setTimeout(() => setAgregado(false), 1200);
   };
 
   return (
-    <article className="tarjeta-producto" data-id={productoId}>
+    <article className="tarjeta-producto" data-id={articuloId}>
       <div className="tarjeta-producto__media">
         <img
-          src={imagen || "/images/bici-placeholder.png"}
+          src={imagen_url || imagen || IMAGEN_FALLBACK}
           alt={nombre}
           className="tarjeta-producto__imagen"
           loading="lazy"
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith(IMAGEN_FALLBACK)) {
+              e.currentTarget.src = IMAGEN_FALLBACK;
+            }
+          }}
         />
       </div>
 
@@ -52,6 +71,9 @@ export default function TarjetaProducto({ producto }) {
           <span className="tarjeta-producto__categoria">{categoria}</span>
         )}
         <h3 className="tarjeta-producto__titulo">{nombre}</h3>
+        {descripcion && (
+          <p className="tarjeta-producto__descripcion">{descripcion}</p>
+        )}
         <p className="tarjeta-producto__precio">{precioFormateado}</p>
         <BadgeDisponibilidad disponible={disponible} stock={stockNum} />
 
@@ -59,16 +81,13 @@ export default function TarjetaProducto({ producto }) {
           type="button"
           onClick={handleAgregar}
           disabled={sinStock}
-          style={{
-            marginTop: "10px",
-            padding: "8px 12px",
-            borderRadius: "4px",
-            border: "none",
-            cursor: sinStock ? "not-allowed" : "pointer",
-            background: sinStock ? "#bdc3c7" : agregado ? "#27ae60" : "#2980b9",
-            color: "#fff",
-            fontWeight: "bold",
-          }}
+          className={`tarjeta-producto__boton ${
+            sinStock
+              ? "tarjeta-producto__boton--deshabilitado"
+              : agregado
+              ? "tarjeta-producto__boton--agregado"
+              : ""
+          }`}
         >
           {stockNum <= 0
             ? "Sin stock"

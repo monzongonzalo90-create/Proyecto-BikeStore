@@ -5,14 +5,22 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Catalogo from './pages/Catalogo';
 import Carrito from './pages/Carrito';
+import Checkout from './pages/Checkout';
 import AdminDashboard from './pages/AdminDashboard';
 
 function ContenidoApp() {
   const [vistaActual, setVistaActual] = useState('catalogo');
+  const [volverACheckout, setVolverACheckout] = useState(false);
   const { user, logout } = useContext(AuthContext);
   const { totalItems } = useContext(CartContext);
 
   const manejarLoginExitoso = (usuario) => {
+    if (volverACheckout) {
+      setVolverACheckout(false);
+      setVistaActual('checkout');
+      return;
+    }
+
     if (usuario?.rol === 'admin') {
       setVistaActual('admin');
     } else {
@@ -22,6 +30,7 @@ function ContenidoApp() {
 
   const manejarLogout = () => {
     logout();
+    setVolverACheckout(false);
     setVistaActual('login');
   };
 
@@ -49,7 +58,14 @@ function ContenidoApp() {
 
         {!user ? (
           <>
-            <button onClick={() => setVistaActual('login')}>Iniciar Sesión</button>
+            <button
+              onClick={() => {
+                setVolverACheckout(false);
+                setVistaActual('login');
+              }}
+            >
+              Iniciar Sesión
+            </button>
             <button onClick={() => setVistaActual('registro')}>Registrarse</button>
           </>
         ) : (
@@ -65,7 +81,20 @@ function ContenidoApp() {
       <main style={{ padding: '20px' }}>
         {vistaActual === 'catalogo' && <Catalogo />}
         {vistaActual === 'carrito' && (
-          <Carrito onIrACheckout={() => alert('Próximo paso: Checkout')} />
+          <Carrito
+            onIrACheckout={() => setVistaActual('checkout')}
+            onIrACatalogo={() => setVistaActual('catalogo')}
+          />
+        )}
+        {vistaActual === 'checkout' && (
+          <Checkout
+            onVolverAlCarrito={() => setVistaActual('carrito')}
+            onIrALogin={() => {
+              setVolverACheckout(true);
+              setVistaActual('login');
+            }}
+            onIrACatalogo={() => setVistaActual('catalogo')}
+          />
         )}
         {vistaActual === 'login' && (
           <Login

@@ -2,9 +2,12 @@
 
 export const getCategorias = async (req, res, next) => {
   try {
-    const [rows] = await pool.query("SELECT * FROM categorias ORDER BY id_categoria ASC");
+    const [rows] = await pool.query(
+      "SELECT id_categoria, nombre FROM categoria ORDER BY id_categoria ASC"
+    );
     return res.status(200).json({
       ok: true,
+      categorias: rows,
       data: rows,
     });
   } catch (error) {
@@ -13,29 +16,30 @@ export const getCategorias = async (req, res, next) => {
 };
 
 export const createCategoria = async (req, res, next) => {
-  const { nombre, descripcion } = req.body;
+  const nombre = req.body.nombre?.trim();
 
   if (!nombre) {
     return res.status(400).json({
       ok: false,
-      message: "El nombre de la categoría es obligatorio",
+      mensaje: "El nombre de la categoría es obligatorio.",
     });
   }
 
   try {
     const [result] = await pool.query(
-      "INSERT INTO categorias (nombre, descripcion) VALUES (?, ?)",
-      [nombre, descripcion ?? null]
+      "INSERT INTO categoria (nombre) VALUES (?)",
+      [nombre]
     );
 
     const [rows] = await pool.query(
-      "SELECT * FROM categorias WHERE id_categoria = ?",
+      "SELECT id_categoria, nombre FROM categoria WHERE id_categoria = ?",
       [result.insertId]
     );
 
     return res.status(201).json({
       ok: true,
-      message: "Categoría creada exitosamente",
+      mensaje: "Categoría creada exitosamente.",
+      categoria: rows[0],
       data: rows[0],
     });
   } catch (error) {

@@ -2,81 +2,125 @@ import React, { useContext } from 'react';
 import { CartContext } from '../context/CartContext';
 import './Carrito.css';
 
-const Carrito = ({ onIrACheckout }) => {
-  const { carrito, actualizarCantidad, eliminarDelCarrito, totalPagar, vaciarCarrito } =
-    useContext(CartContext);
+const formatearMoneda = (valor) =>
+  new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(Number(valor) || 0);
+
+const Carrito = ({ onIrACheckout, onIrACatalogo }) => {
+  const {
+    carrito,
+    actualizarCantidad,
+    eliminarDelCarrito,
+    totalItems,
+    totalPagar,
+    vaciarCarrito,
+  } = useContext(CartContext);
 
   if (carrito.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: '40px' }}>
-        <h2>Tu carrito está vacío 🚲</h2>
+      <div className="carrito-vacio">
+        <h2>Tu carrito está vacío</h2>
         <p>Explora el catálogo y agrega tus bicicletas o accesorios favoritos.</p>
+        {onIrACatalogo && (
+          <button
+            type="button"
+            className="btn-carrito-primario"
+            onClick={onIrACatalogo}
+          >
+            Ir al Catálogo
+          </button>
+        )}
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '20px' }}>
-      <h2>Carrito de Compras</h2>
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '20px' }}>
+    <div className="carrito-contenedor">
+      <h2>Carrito de Compras ({totalItems} {totalItems === 1 ? 'artículo' : 'artículos'})</h2>
+
+      <table className="carrito-tabla">
         <thead>
-          <tr style={{ background: '#f4f4f4', textAlign: 'left' }}>
-            <th style={{ padding: '10px' }}>Producto</th>
-            <th style={{ padding: '10px' }}>Precio</th>
-            <th style={{ padding: '10px' }}>Cantidad</th>
-            <th style={{ padding: '10px' }}>Subtotal</th>
-            <th style={{ padding: '10px' }}>Acción</th>
+          <tr>
+            <th>Artículo</th>
+            <th>Precio Unitario</th>
+            <th>Cantidad</th>
+            <th>Subtotal</th>
+            <th>Acción</th>
           </tr>
         </thead>
         <tbody>
-          {carrito.map((item) => (
-            <tr key={item.id} style={{ borderBottom: '1px solid #ddd' }}>
-              <td style={{ padding: '10px' }}>{item.nombre}</td>
-              <td style={{ padding: '10px' }}>${item.precio.toLocaleString()}</td>
-              <td style={{ padding: '10px' }}>
-                <button
-                  onClick={() => actualizarCantidad(item.id, item.cantidad - 1)}
-                  style={{ padding: '2px 8px', marginRight: '5px' }}
-                >
-                  -
-                </button>
-                <span>{item.cantidad}</span>
-                <button
-                  onClick={() => actualizarCantidad(item.id, item.cantidad + 1)}
-                  disabled={item.cantidad >= item.stock}
-                  style={{ padding: '2px 8px', marginLeft: '5px' }}
-                >
-                  +
-                </button>
-              </td>
-              <td style={{ padding: '10px' }}>
-                ${(item.precio * item.cantidad).toLocaleString()}
-              </td>
-              <td style={{ padding: '10px' }}>
-                <button
-                  onClick={() => eliminarDelCarrito(item.id)}
-                  style={{ background: '#e74c3c', color: '#fff', border: 'none', padding: '5px 10px', borderRadius: '4px' }}
-                >
-                  Eliminar
-                </button>
-              </td>
-            </tr>
-          ))}
+          {carrito.map((item) => {
+            const articuloId = item.id_articulo ?? item.id;
+            const enTopeStock = item.cantidad >= item.stock;
+
+            return (
+              <tr key={articuloId}>
+                <td>
+                  <strong>{item.nombre}</strong>
+                  <div className="carrito-stock-info">
+                    Stock disponible: {item.stock}
+                  </div>
+                </td>
+                <td>{formatearMoneda(item.precio)}</td>
+                <td>
+                  <div className="carrito-cantidad-controles">
+                    <button
+                      type="button"
+                      className="btn-cantidad"
+                      aria-label={`Disminuir cantidad de ${item.nombre}`}
+                      onClick={() => actualizarCantidad(articuloId, item.cantidad - 1)}
+                    >
+                      -
+                    </button>
+                    <span className="carrito-cantidad-valor">{item.cantidad}</span>
+                    <button
+                      type="button"
+                      className="btn-cantidad"
+                      aria-label={`Aumentar cantidad de ${item.nombre}`}
+                      onClick={() => actualizarCantidad(articuloId, item.cantidad + 1)}
+                      disabled={enTopeStock}
+                    >
+                      +
+                    </button>
+                  </div>
+                  {enTopeStock && (
+                    <small className="carrito-stock-tope">Máximo disponible</small>
+                  )}
+                </td>
+                <td>{formatearMoneda(item.precio * item.cantidad)}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn-eliminar-item"
+                    onClick={() => eliminarDelCarrito(articuloId)}
+                  >
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 
-      <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="carrito-resumen-acciones">
         <button
+          type="button"
+          className="btn-vaciar-carrito"
           onClick={vaciarCarrito}
-          style={{ background: '#95a5a6', color: '#fff', border: 'none', padding: '8px 15px', borderRadius: '4px' }}
         >
           Vaciar Carrito
         </button>
-        <div style={{ textAlign: 'right' }}>
-          <h3>Total a Pagar: ${totalPagar.toLocaleString()}</h3>
+
+        <div className="carrito-total-bloque">
+          <h3>Total a Pagar: {formatearMoneda(totalPagar)}</h3>
           <button
+            type="button"
+            className="btn-proceder-pago"
             onClick={onIrACheckout}
-            style={{ background: '#2ecc71', color: '#fff', border: 'none', padding: '10px 20px', fontSize: '16px', borderRadius: '4px', cursor: 'pointer' }}
           >
             Proceder al Pago
           </button>

@@ -3,21 +3,39 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from '../config/jwtSecret.js';
 
-// Controlador de Registro
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Controlador de Registro (RF-13)
 export const registrarUsuario = async (req, res, next) => {
     try {
-        const { nombre, email, password } = req.body;
+        const nombre = req.body.nombre?.trim();
+        const correo = (req.body.correo ?? req.body.email ?? '').trim().toLowerCase();
+        const { password } = req.body;
 
-        if (!nombre || !email || !password) {
+        if (!nombre || !correo || !password) {
             return res.status(400).json({
                 ok: false,
-                mensaje: 'Los campos nombre, email y password son obligatorios.'
+                mensaje: 'Los campos nombre, correo y contraseña son obligatorios.'
+            });
+        }
+
+        if (!EMAIL_REGEX.test(correo)) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'El formato del correo electrónico no es válido.'
+            });
+        }
+
+        if (String(password).length < 6) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'La contraseña debe tener al menos 6 caracteres.'
             });
         }
 
         const [existingUser] = await pool.query(
-            'SELECT * FROM usuarios WHERE email = ?',
-            [email]
+            'SELECT id_usuario FROM usuario WHERE correo = ?',
+            [correo]
         );
 
         if (existingUser.length > 0) {
@@ -27,39 +45,39 @@ export const registrarUsuario = async (req, res, next) => {
             });
         }
 
-        const saltRounds = 10;
-        const hashedPassword = await bcrypt.hash(password, saltRounds);
+        const hashedPassword = await bcrypt.hash(password, 10);
 
         const [result] = await pool.query(
-            'INSERT INTO usuarios (nombre, email, password, rol) VALUES (?, ?, ?, ?)',
-            [nombre, email, hashedPassword, 'cliente']
+            'INSERT INTO usuario (nombre, correo, password, rol, activo) VALUES (?, ?, ?, ?, ?)',
+            [nombre, correo, hashedPassword, 'cliente', 1]
         );
 
         return res.status(201).json({
             ok: true,
             mensaje: '¡Usuario registrado con éxito!',
-            userId: result.insertId
+            id_usuario: result.insertId
         });
     } catch (error) {
         next(error);
     }
 };
 
-// Controlador de Login
+// Controlador de Login (RF-14)
 export const loginUsuario = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const correo = (req.body.correo ?? req.body.email ?? '').trim().toLowerCase();
+        const { password } = req.body;
 
-        if (!email || !password) {
+        if (!correo || !password) {
             return res.status(400).json({
                 ok: false,
-                mensaje: 'Debes proporcionar email y password.'
+                mensaje: 'Debes proporcionar correo y contraseña.'
             });
         }
 
         const [users] = await pool.query(
-            'SELECT * FROM usuarios WHERE email = ?',
-            [email]
+            'SELECT id_usuario, nombre, correo, password, rol, activo FROM usuario WHERE correo = ?',
+            [correo]
         );
 
         if (users.length === 0) {
@@ -70,6 +88,14 @@ export const loginUsuario = async (req, res, next) => {
         }
 
         const user = users[0];
+
+        if (Number(user.activo) === 0) {
+            return res.status(403).json({
+                ok: false,
+                mensaje: 'Esta cuenta se encuentra desactivada. Contacta al administrador.'
+            });
+        }
+
         const passwordMatch = await bcrypt.compare(password, user.password);
 
         if (!passwordMatch) {
@@ -79,10 +105,13 @@ export const loginUsuario = async (req, res, next) => {
             });
         }
 
-        const userId = user.id ?? user.id_usuario;
-
         const token = jwt.sign(
-            { id: userId, email: user.email, rol: user.rol },
+            {
+                id_usuario: user.id_usuario,
+                id: user.id_usuario,
+                correo: user.correo,
+                rol: user.rol
+            },
             JWT_SECRET,
             { expiresIn: '8h' }
         );
@@ -92,11 +121,125 @@ export const loginUsuario = async (req, res, next) => {
             mensaje: '¡Inicio de sesión exitoso!',
             token,
             usuario: {
-                id: userId,
+                id_usuario: user.id_usuario,
                 nombre: user.nombre,
-                email: user.email,
+                correo: user.correo,
                 rol: user.rol
             }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// Paso 1 de recuperación de contraseña (RF-16)
+export const solicitarRecuperacionPassword = async (req, res, next) => {
+    try {
+        const correo = (req.body.correo ?? req.body.email ?? '').trim().toLowerCase();
+
+        if (!correo || !EMAIL_REGEX.test(correo)) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'Debes ingresar un correo electrónico válido.'
+            });
+        }
+
+        const [users] = await pool.query(
+            'SELECT id_usuario, nombre, correo, activo FROM usuario WHERE correo = ?',
+            [correo]
+        );
+
+        if (users.length === 0) {
+            return res.status(404).json({
+                ok: false,
+                mensaje: 'No existe una cuenta registrada con ese correo electrónico.'
+            });
+        }
+
+        const user = users[0];
+
+        if (Number(user.activo) === 0) {
+            return res.status(403).json({
+                ok: false,
+                mensaje: 'La cuenta está desactivada. Contacta al administrador.'
+            });
+        }
+
+        const resetToken = jwt.sign(
+            {
+                id_usuario: user.id_usuario,
+                correo: user.correo,
+                proposito: 'recuperar_password'
+            },
+            JWT_SECRET,
+            { expiresIn: '15m' }
+        );
+
+        return res.status(200).json({
+            ok: true,
+            mensaje: 'Código de recuperación generado. Úsalo para establecer tu nueva contraseña.',
+            resetToken,
+            expiraEnMinutos: 15
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// Paso 2 de restablecimiento de contraseña (RF-16)
+export const restablecerPassword = async (req, res, next) => {
+    try {
+        const token = req.body.token?.trim();
+        const nuevaPassword = req.body.nuevaPassword ?? req.body.password;
+
+        if (!token || !nuevaPassword) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'El token de recuperación y la nueva contraseña son obligatorios.'
+            });
+        }
+
+        if (String(nuevaPassword).length < 6) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'La nueva contraseña debe tener al menos 6 caracteres.'
+            });
+        }
+
+        let decoded;
+        try {
+            decoded = jwt.verify(token, JWT_SECRET);
+        } catch {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'El código de recuperación es inválido o ha expirado.'
+            });
+        }
+
+        if (decoded.proposito !== 'recuperar_password' || !decoded.id_usuario) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: 'Token de recuperación no válido para esta operación.'
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(nuevaPassword, 10);
+
+        const [result] = await pool.query(
+            'UPDATE usuario SET password = ? WHERE id_usuario = ? AND activo = 1',
+            [hashedPassword, decoded.id_usuario]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                ok: false,
+                mensaje: 'No fue posible actualizar la contraseña para este usuario.'
+            });
+        }
+
+        return res.status(200).json({
+            ok: true,
+            mensaje: 'Contraseña restablecida exitosamente. Ya puedes iniciar sesión.'
         });
     } catch (error) {
         next(error);

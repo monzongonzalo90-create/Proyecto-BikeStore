@@ -7,6 +7,8 @@ export default function CatalogoGrid({
   cargando = false,
   error = "",
   onReintentar,
+  mensajeVacio = "",
+  onLimpiarFiltros = null,
 }) {
   if (cargando) {
     return <EstadoCatalogo estado="cargando" />;
@@ -24,10 +26,24 @@ export default function CatalogoGrid({
 
   if (!productos.length) {
     return (
-      <EstadoCatalogo
-        estado="vacio"
-        mensaje="No hay productos disponibles para mostrar en este momento."
-      />
+      <div className="catalogo-vacio-wrapper">
+        <EstadoCatalogo
+          estado="vacio"
+          mensaje={
+            mensajeVacio ||
+            "No hay productos disponibles para mostrar en este momento."
+          }
+        />
+        {onLimpiarFiltros && (
+          <button
+            type="button"
+            className="btn-reintentar"
+            onClick={onLimpiarFiltros}
+          >
+            Ver todas las categorías
+          </button>
+        )}
+      </div>
     );
   }
 
